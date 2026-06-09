@@ -141,6 +141,28 @@ html, body {
   overflow: hidden;
 }
 
+/* Select panel — fundo sólido para não vazar os inputs por trás */
+.mat-mdc-select-panel {
+  background: var(--color-surface) !important;
+  box-shadow: var(--shadow-hover) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.mat-mdc-option {
+  color: var(--color-text-primary) !important;
+  font-family: 'Inter', sans-serif !important;
+
+  &:hover, &.mat-mdc-option-active {
+    background: var(--color-row-hover) !important;
+  }
+
+  &.mdc-list-item--selected {
+    background: #E3EEF9 !important;
+    color: var(--color-primary) !important;
+    font-weight: 600;
+  }
+}
+
 /* Spinner */
 .mat-mdc-progress-spinner circle { stroke: var(--color-primary) !important; }
 

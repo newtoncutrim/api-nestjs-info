@@ -8,6 +8,7 @@ export interface AuditPayload {
   resource: string;
   resource_id?: number;
   user_id?: number;
+  user_email?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -28,5 +29,28 @@ export class AuditService {
         `Falha ao registrar auditoria [${payload.action}]: ${err.message}`,
       );
     }
+  }
+
+  async findAll(page: number, limit: number) {
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.auditModel
+        .find()
+        .sort({ created_at: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.auditModel.countDocuments().exec(),
+    ]);
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 }

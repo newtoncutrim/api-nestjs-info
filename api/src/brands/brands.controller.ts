@@ -88,8 +88,12 @@ export class BrandsController {
     status: HttpStatus.CONFLICT,
     description: 'Nome já cadastrado',
   })
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateBrandDto) {
-    return this.brandsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateBrandDto,
+    @CurrentUser() user: { email: string },
+  ) {
+    return this.brandsService.update(id, dto, user.email);
   }
 
   @Delete(':id')
@@ -103,7 +107,10 @@ export class BrandsController {
     status: HttpStatus.NOT_FOUND,
     description: 'Marca não encontrada',
   })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.brandsService.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { email: string },
+  ) {
+    return this.brandsService.remove(id, user.email);
   }
 }

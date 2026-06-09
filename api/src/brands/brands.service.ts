@@ -33,6 +33,7 @@ export class BrandsService {
       action: 'brand.created',
       resource: 'brands',
       resource_id: saved.id,
+      user_email: createdBy,
     });
     return saved;
   }
@@ -55,7 +56,7 @@ export class BrandsService {
     return brand;
   }
 
-  async update(id: number, dto: UpdateBrandDto): Promise<Brand> {
+  async update(id: number, dto: UpdateBrandDto, userEmail?: string): Promise<Brand> {
     const brand = await this.findOne(id);
     if (dto.name && dto.name !== brand.name) {
       await this.assertUniqueName(dto.name);
@@ -66,17 +67,19 @@ export class BrandsService {
       action: 'brand.updated',
       resource: 'brands',
       resource_id: id,
+      user_email: userEmail,
     });
     return saved;
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, userEmail?: string): Promise<void> {
     const brand = await this.findOne(id);
     await this.brandsRepository.remove(brand);
     await this.auditService.log({
       action: 'brand.deleted',
       resource: 'brands',
       resource_id: id,
+      user_email: userEmail,
     });
   }
 

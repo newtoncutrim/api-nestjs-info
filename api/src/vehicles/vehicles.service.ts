@@ -65,6 +65,7 @@ export class VehiclesService {
       resource: 'vehicles',
       resource_id: saved.id,
       user_id: userId,
+      user_email: createdBy,
     });
 
     return saved;
@@ -109,6 +110,7 @@ export class VehiclesService {
     id: number,
     dto: UpdateVehicleDto,
     userId: number,
+    userEmail?: string,
   ): Promise<Vehicle> {
     const vehicle = await this.vehiclesRepository.findOne({ where: { id } });
     if (!vehicle) throw new NotFoundException(`Veículo #${id} não encontrado`);
@@ -132,12 +134,13 @@ export class VehiclesService {
       resource: 'vehicles',
       resource_id: id,
       user_id: userId,
+      user_email: userEmail,
     });
 
     return saved;
   }
 
-  async remove(id: number, userId: number): Promise<void> {
+  async remove(id: number, userId: number, userEmail?: string): Promise<void> {
     const vehicle = await this.vehiclesRepository.findOne({ where: { id } });
     if (!vehicle) throw new NotFoundException(`Veículo #${id} não encontrado`);
     await this.vehiclesRepository.remove(vehicle);
@@ -155,6 +158,7 @@ export class VehiclesService {
       resource: 'vehicles',
       resource_id: id,
       user_id: userId,
+      user_email: userEmail,
     });
   }
 

@@ -98,9 +98,9 @@ export class VehiclesController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateVehicleDto,
-    @CurrentUser() user: { id: number },
+    @CurrentUser() user: { id: number; email: string },
   ) {
-    return this.vehiclesService.update(id, dto, user.id);
+    return this.vehiclesService.update(id, dto, user.id, user.email);
   }
 
   @Delete(':id')
@@ -116,8 +116,8 @@ export class VehiclesController {
   })
   remove(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: { id: number },
+    @CurrentUser() user: { id: number; email: string },
   ) {
-    return this.vehiclesService.remove(id, user.id);
+    return this.vehiclesService.remove(id, user.id, user.email);
   }
 }

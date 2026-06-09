@@ -20,6 +20,9 @@ export class AuditLog {
   @Prop({ nullable: true })
   user_id: number;
 
+  @Prop({ nullable: true })
+  user_email: string;
+
   @Prop({ type: Object, default: {} })
   metadata: Record<string, unknown>;
 }

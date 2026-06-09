@@ -88,8 +88,12 @@ export class ModelsController {
     status: HttpStatus.NOT_FOUND,
     description: 'Modelo não encontrado',
   })
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateModelDto) {
-    return this.modelsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateModelDto,
+    @CurrentUser() user: { email: string },
+  ) {
+    return this.modelsService.update(id, dto, user.email);
   }
 
   @Delete(':id')
@@ -109,7 +113,10 @@ export class ModelsController {
     status: HttpStatus.NOT_FOUND,
     description: 'Modelo não encontrado',
   })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.modelsService.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { email: string },
+  ) {
+    return this.modelsService.remove(id, user.email);
   }
 }

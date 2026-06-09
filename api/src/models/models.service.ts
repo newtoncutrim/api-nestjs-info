@@ -35,6 +35,7 @@ export class ModelsService {
       action: 'model.created',
       resource: 'models',
       resource_id: saved.id,
+      user_email: createdBy,
     });
     return saved;
   }
@@ -61,7 +62,7 @@ export class ModelsService {
     return model;
   }
 
-  async update(id: number, dto: UpdateModelDto): Promise<Model> {
+  async update(id: number, dto: UpdateModelDto, userEmail?: string): Promise<Model> {
     const model = await this.findOne(id);
     if (dto.brand_id) await this.brandsService.findOne(dto.brand_id);
     Object.assign(model, dto);
@@ -70,11 +71,12 @@ export class ModelsService {
       action: 'model.updated',
       resource: 'models',
       resource_id: id,
+      user_email: userEmail,
     });
     return saved;
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, userEmail?: string): Promise<void> {
     const model = await this.modelsRepository.findOne({
       where: { id },
       relations: { vehicles: true },
@@ -90,6 +92,7 @@ export class ModelsService {
       action: 'model.deleted',
       resource: 'models',
       resource_id: id,
+      user_email: userEmail,
     });
   }
 }
