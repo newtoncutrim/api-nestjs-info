@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { CacheService } from '../cache/cache.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { ModelsService } from '../models/models.service';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
@@ -26,6 +27,7 @@ export class VehiclesService {
     private readonly modelsService: ModelsService,
     private readonly cacheService: CacheService,
     private readonly configService: ConfigService,
+    private readonly messagingService: MessagingService,
     private readonly auditService: AuditService,
   ) {
     this.ttl = Number(this.configService.get<number>('CACHE_TTL_SECONDS', 300));
@@ -45,6 +47,13 @@ export class VehiclesService {
     });
     const saved = await this.vehiclesRepository.save(vehicle);
     await this.cacheService.del(CACHE_LIST_KEY);
+
+    await this.messagingService.publish({
+      event: 'vehicle.created',
+      vehicle_id: saved.id,
+      user_id: userId,
+      timestamp: new Date().toISOString(),
+    });
 
     await this.auditService.log({
       action: 'vehicle.created',
@@ -98,6 +107,12 @@ export class VehiclesService {
     const saved = await this.vehiclesRepository.save(vehicle);
     await this.cacheService.del(CACHE_LIST_KEY, cacheItemKey(id));
 
+    await this.messagingService.publish({
+      event: 'vehicle.updated',
+      vehicle_id: id,
+      user_id: userId,
+      timestamp: new Date().toISOString(),
+    });
     await this.auditService.log({
       action: 'vehicle.updated',
       resource: 'vehicles',
@@ -114,6 +129,12 @@ export class VehiclesService {
     await this.vehiclesRepository.remove(vehicle);
     await this.cacheService.del(CACHE_LIST_KEY, cacheItemKey(id));
 
+    await this.messagingService.publish({
+      event: 'vehicle.deleted',
+      vehicle_id: id,
+      user_id: userId,
+      timestamp: new Date().toISOString(),
+    });
     await this.auditService.log({
       action: 'vehicle.deleted',
       resource: 'vehicles',

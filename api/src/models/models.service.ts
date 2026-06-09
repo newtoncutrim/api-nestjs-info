@@ -6,20 +6,26 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { BrandsService } from '../brands/brands.service';
+import { Model } from './entities/model.entity';
 import { CreateModelDto } from './dto/create-model.dto';
 import { UpdateModelDto } from './dto/update-model.dto';
-import { Model } from './entities/model.entity';
 
 @Injectable()
 export class ModelsService {
   constructor(
     @InjectRepository(Model)
     private readonly modelsRepository: Repository<Model>,
+    private readonly brandsService: BrandsService,
     private readonly auditService: AuditService,
   ) {}
 
   async create(dto: CreateModelDto, createdBy: string): Promise<Model> {
-    const model = this.modelsRepository.create({ ...dto, created_by: createdBy });
+    if (dto.brand_id) await this.brandsService.findOne(dto.brand_id);
+    const model = this.modelsRepository.create({
+      ...dto,
+      created_by: createdBy,
+    });
     const saved = await this.modelsRepository.save(model);
     await this.auditService.log({
       action: 'model.created',
@@ -30,17 +36,24 @@ export class ModelsService {
   }
 
   findAll(): Promise<Model[]> {
-    return this.modelsRepository.find({ order: { id: 'ASC' } });
+    return this.modelsRepository.find({
+      relations: { brand: true },
+      order: { id: 'ASC' },
+    });
   }
 
   async findOne(id: number): Promise<Model> {
-    const model = await this.modelsRepository.findOne({ where: { id } });
+    const model = await this.modelsRepository.findOne({
+      where: { id },
+      relations: { brand: true },
+    });
     if (!model) throw new NotFoundException(`Model #${id} não encontrado`);
     return model;
   }
 
   async update(id: number, dto: UpdateModelDto): Promise<Model> {
     const model = await this.findOne(id);
+    if (dto.brand_id) await this.brandsService.findOne(dto.brand_id);
     Object.assign(model, dto);
     const saved = await this.modelsRepository.save(model);
     await this.auditService.log({
