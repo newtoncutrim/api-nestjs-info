@@ -6,6 +6,10 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import {
+  PaginatedResponse,
+  paginate,
+} from '../common/dto/paginated-response.dto';
 import { Brand } from './entities/brand.entity';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
@@ -33,8 +37,16 @@ export class BrandsService {
     return saved;
   }
 
-  findAll(): Promise<Brand[]> {
-    return this.brandsRepository.find({ order: { id: 'ASC' } });
+  async findAll(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Brand>> {
+    const [data, total] = await this.brandsRepository.findAndCount({
+      order: { id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return paginate(data, total, page, limit);
   }
 
   async findOne(id: number): Promise<Brand> {

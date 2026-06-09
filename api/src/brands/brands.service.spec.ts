@@ -17,7 +17,7 @@ const mockBrand: Brand = {
 const mockRepo = {
   create: jest.fn(),
   save: jest.fn(),
-  find: jest.fn(),
+  findAndCount: jest.fn(),
   findOne: jest.fn(),
   remove: jest.fn(),
 };
@@ -52,14 +52,21 @@ describe('BrandsService', () => {
 
   it('não deve criar brand duplicada', async () => {
     mockRepo.findOne.mockResolvedValue(mockBrand);
-    await expect(
-      service.create({ name: 'Toyota' }, 'user@test.com'),
-    ).rejects.toThrow(ConflictException);
+    await expect(service.create({ name: 'Toyota' }, 'user@test.com')).rejects.toThrow(ConflictException);
   });
 
-  it('deve listar brands', async () => {
-    mockRepo.find.mockResolvedValue([mockBrand]);
-    expect(await service.findAll()).toEqual([mockBrand]);
+  it('deve listar brands paginadas', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[mockBrand], 1]);
+    const result = await service.findAll(1, 10);
+    expect(result.data).toEqual([mockBrand]);
+    expect(result.meta).toEqual({ total: 1, page: 1, limit: 10, totalPages: 1 });
+  });
+
+  it('deve calcular totalPages corretamente', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[], 25]);
+    const result = await service.findAll(2, 10);
+    expect(result.meta.totalPages).toBe(3);
+    expect(result.meta.page).toBe(2);
   });
 
   it('deve buscar brand por ID', async () => {
@@ -74,9 +81,7 @@ describe('BrandsService', () => {
 
   it('deve atualizar brand', async () => {
     const updated = { ...mockBrand, name: 'Honda' };
-    mockRepo.findOne
-      .mockResolvedValueOnce(mockBrand)
-      .mockResolvedValueOnce(null);
+    mockRepo.findOne.mockResolvedValueOnce(mockBrand).mockResolvedValueOnce(null);
     mockRepo.save.mockResolvedValue(updated);
     const result = await service.update(1, { name: 'Honda' });
     expect(result.name).toBe('Honda');

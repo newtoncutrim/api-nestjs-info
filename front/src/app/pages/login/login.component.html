@@ -1,0 +1,65 @@
+<div class="login-wrapper">
+  <!-- Left branding panel -->
+  <div class="login-panel-left">
+    <mat-icon class="panel-icon">local_shipping</mat-icon>
+    <h1 class="panel-title">FleetView</h1>
+    <p class="panel-sub">Plataforma de gestão de frota<br />moderna e eficiente</p>
+    <ul class="panel-features">
+      <li><mat-icon>check_circle</mat-icon> Controle de veículos em tempo real</li>
+      <li><mat-icon>check_circle</mat-icon> Gestão de marcas e modelos</li>
+      <li><mat-icon>check_circle</mat-icon> Auditoria e rastreabilidade</li>
+      <li><mat-icon>check_circle</mat-icon> API REST com autenticação JWT</li>
+    </ul>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="login-panel-right">
+    <mat-card class="login-card">
+      <div class="card-header-top">
+        <mat-icon class="card-brand-icon">local_shipping</mat-icon>
+        <h2 class="card-title">Bem-vindo</h2>
+        <p class="card-subtitle">Faça login para acessar sua frota</p>
+      </div>
+
+      <div class="card-body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>E-mail</mat-label>
+            <mat-icon matPrefix style="margin-right:8px;opacity:.6">email</mat-icon>
+            <input matInput type="email" formControlName="email" placeholder="seu@email.com" />
+            @if (form.get('email')?.hasError('required') && form.get('email')?.touched) {
+              <mat-error>E-mail obrigatório</mat-error>
+            }
+            @if (form.get('email')?.hasError('email')) {
+              <mat-error>E-mail inválido</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Senha</mat-label>
+            <mat-icon matPrefix style="margin-right:8px;opacity:.6">lock</mat-icon>
+            <input matInput type="password" formControlName="password" placeholder="••••••••" />
+            @if (form.get('password')?.hasError('required') && form.get('password')?.touched) {
+              <mat-error>Senha obrigatória</mat-error>
+            }
+          </mat-form-field>
+
+          @if (error) {
+            <div class="error-msg">
+              <mat-icon>error_outline</mat-icon>
+              {{ error }}
+            </div>
+          }
+
+          <button mat-flat-button color="primary" type="submit" class="submit-btn" [disabled]="loading">
+            @if (loading) {
+              <mat-spinner diameter="22" />
+            } @else {
+              Entrar
+            }
+          </button>
+        </form>
+      </div>
+    </mat-card>
+  </div>
+</div>

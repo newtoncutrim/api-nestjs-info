@@ -20,4 +20,19 @@ export class CacheService {
   async del(...keys: string[]): Promise<void> {
     if (keys.length > 0) await this.redis.del(...keys);
   }
+
+  async delByPattern(prefix: string): Promise<void> {
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        `${prefix}*`,
+        'COUNT',
+        100,
+      );
+      cursor = next;
+      if (keys.length > 0) await this.redis.del(...keys);
+    } while (cursor !== '0');
+  }
 }

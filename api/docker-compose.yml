@@ -22,6 +22,19 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  front:
+    build:
+      context: ../front
+    container_name: fleet-front
+    ports:
+      - '4200:4200'
+    volumes:
+      - ../front:/app
+      - /app/node_modules
+    depends_on:
+      - app
+    restart: unless-stopped
+
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: fleet-sqlserver

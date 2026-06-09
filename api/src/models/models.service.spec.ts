@@ -20,7 +20,7 @@ const mockModel: Model = {
 const mockRepo = {
   create: jest.fn(),
   save: jest.fn(),
-  find: jest.fn(),
+  findAndCount: jest.fn(),
   findOne: jest.fn(),
   remove: jest.fn(),
 };
@@ -58,10 +58,7 @@ describe('ModelsService', () => {
     mockBrandsService.findOne.mockResolvedValue({ id: 1, name: 'Toyota' });
     mockRepo.create.mockReturnValue({ ...mockModel, brand_id: 1 });
     mockRepo.save.mockResolvedValue({ ...mockModel, brand_id: 1 });
-    const result = await service.create(
-      { name: 'Civic', brand_id: 1 },
-      'user@test.com',
-    );
+    const result = await service.create({ name: 'Civic', brand_id: 1 }, 'user@test.com');
     expect(mockBrandsService.findOne).toHaveBeenCalledWith(1);
     expect(result.brand_id).toBe(1);
   });
@@ -73,9 +70,17 @@ describe('ModelsService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('deve listar models', async () => {
-    mockRepo.find.mockResolvedValue([mockModel]);
-    expect(await service.findAll()).toEqual([mockModel]);
+  it('deve listar models paginados', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[mockModel], 1]);
+    const result = await service.findAll(1, 10);
+    expect(result.data).toEqual([mockModel]);
+    expect(result.meta).toEqual({ total: 1, page: 1, limit: 10, totalPages: 1 });
+  });
+
+  it('deve calcular totalPages corretamente', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[], 31]);
+    const result = await service.findAll(1, 10);
+    expect(result.meta.totalPages).toBe(4);
   });
 
   it('deve buscar model por ID', async () => {

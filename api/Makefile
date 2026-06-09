@@ -1,6 +1,8 @@
-.PHONY: setup up down logs restart clean migrate seed seed-vehicles test test-cov format lint
+.PHONY: setup up down logs restart clean migrate seed seed-vehicles test test-cov test-front format lint
 
-APP_PORT := 3000
+APP_PORT    := 3000
+FRONT_PORT  := 4200
+SWAGGER_PATH := /docs
 RABBITMQ_PORT := 15672
 DB_PASSWORD := YourStrong@Passw0rd
 
@@ -13,10 +15,10 @@ setup:
 		echo "Arquivo .env ja existe, pulando..."; \
 	fi
 	@echo ""
-	@echo "Subindo todos os servicos (app + dependencias)..."
+	@echo "Subindo todos os servicos (api + front + dependencias)..."
 	@docker compose up -d --build
 	@echo ""
-	@echo "Sincronizando dependencias no container..."
+	@echo "Sincronizando dependencias no container da API..."
 	@docker compose exec -T app npm install --silent
 	@echo ""
 	@echo "Aguardando SQL Server inicializar completamente..."
@@ -35,18 +37,19 @@ setup:
 	@echo "Executando seed do usuario padrao..."
 	@docker compose exec -T app npm run seed
 	@echo ""
-	@echo "========================================"
+	@echo "========================================================"
 	@echo "  Projeto iniciado com sucesso!"
-	@echo "========================================"
+	@echo "========================================================"
 	@echo ""
-	@echo "  Aplicacao (API):  http://localhost:$(APP_PORT)"
-	@echo "  RabbitMQ (admin): http://localhost:$(RABBITMQ_PORT)"
-	@echo "  SQL Server:       localhost:1433"
-	@echo "  Redis:            localhost:6379"
-	@echo "  MongoDB:          localhost:27017"
+	@echo "  Frontend (Angular):   http://localhost:$(FRONT_PORT)"
+	@echo "  API REST:             http://localhost:$(APP_PORT)"
+	@echo "  Documentacao Swagger: http://localhost:$(APP_PORT)$(SWAGGER_PATH)"
+	@echo "  RabbitMQ (admin):     http://localhost:$(RABBITMQ_PORT)"
 	@echo ""
-	@echo "  >> Acesse a API em: http://localhost:$(APP_PORT)"
-	@echo "========================================"
+	@echo "  Credencial padrao:"
+	@echo "    email: aivacol@aivacol.com"
+	@echo "    senha: Aivacol@123"
+	@echo "========================================================"
 
 up:
 	@docker compose up -d
@@ -56,6 +59,9 @@ down:
 
 logs:
 	@docker compose logs -f app
+
+logs-front:
+	@docker compose logs -f front
 
 restart:
 	@docker compose restart app
@@ -74,6 +80,9 @@ test:
 
 test-cov:
 	@docker compose exec -T app npm run test:cov
+
+test-front:
+	@docker compose exec -T front npx ng test --watch=false
 
 format:
 	@docker compose exec -T app npm run format

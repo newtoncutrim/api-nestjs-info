@@ -35,7 +35,7 @@ const mockVehicle: Vehicle = {
 const mockRepo = {
   create: jest.fn(),
   save: jest.fn(),
-  find: jest.fn(),
+  findAndCount: jest.fn(),
   findOne: jest.fn(),
   remove: jest.fn(),
 };
@@ -45,11 +45,10 @@ const mockCacheService = {
   get: jest.fn().mockResolvedValue(null),
   set: jest.fn().mockResolvedValue(undefined),
   del: jest.fn().mockResolvedValue(undefined),
+  delByPattern: jest.fn().mockResolvedValue(undefined),
 };
 const mockConfigService = { get: jest.fn().mockReturnValue(300) };
-const mockMessagingService = {
-  publish: jest.fn().mockResolvedValue(undefined),
-};
+const mockMessagingService = { publish: jest.fn().mockResolvedValue(undefined) };
 const mockAuditService = { log: jest.fn().mockResolvedValue(undefined) };
 
 describe('VehiclesService', () => {
@@ -87,13 +86,9 @@ describe('VehiclesService', () => {
     mockRepo.save.mockResolvedValue(mockVehicle);
     const result = await service.create(createDto, 'user@test.com', 1);
     expect(result).toEqual(mockVehicle);
-    expect(mockCacheService.del).toHaveBeenCalledWith('vehicles:list');
+    expect(mockCacheService.delByPattern).toHaveBeenCalledWith('vehicles:list:');
     expect(mockMessagingService.publish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: 'vehicle.created',
-        vehicle_id: 1,
-        user_id: 1,
-      }),
+      expect.objectContaining({ event: 'vehicle.created', vehicle_id: 1, user_id: 1 }),
     );
     expect(mockAuditService.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'vehicle.created' }),
@@ -102,27 +97,19 @@ describe('VehiclesService', () => {
 
   it('não deve criar vehicle com model inexistente', async () => {
     mockModelsService.findOne.mockRejectedValue(new NotFoundException());
-    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(NotFoundException);
   });
 
   it('não deve criar vehicle com license_plate duplicada', async () => {
     mockModelsService.findOne.mockResolvedValue({ id: 1 });
     mockRepo.findOne.mockResolvedValueOnce({ id: 99 });
-    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(
-      ConflictException,
-    );
+    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(ConflictException);
   });
 
   it('não deve criar vehicle com chassis duplicado', async () => {
     mockModelsService.findOne.mockResolvedValue({ id: 1 });
-    mockRepo.findOne
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 99 });
-    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(
-      ConflictException,
-    );
+    mockRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 99 });
+    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(ConflictException);
   });
 
   it('não deve criar vehicle com renavam duplicado', async () => {
@@ -131,26 +118,35 @@ describe('VehiclesService', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: 99 });
-    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(
-      ConflictException,
-    );
+    await expect(service.create(createDto, 'user@test.com', 1)).rejects.toThrow(ConflictException);
   });
 
-  it('deve listar vehicles usando cache (hit)', async () => {
-    mockCacheService.get.mockResolvedValueOnce([mockVehicle]);
-    expect(await service.findAll()).toEqual([mockVehicle]);
-    expect(mockRepo.find).not.toHaveBeenCalled();
+  it('deve listar vehicles paginados usando cache (hit)', async () => {
+    const cached = { data: [mockVehicle], meta: { total: 1, page: 1, limit: 10, totalPages: 1 } };
+    mockCacheService.get.mockResolvedValueOnce(cached);
+    expect(await service.findAll(1, 10)).toEqual(cached);
+    expect(mockRepo.findAndCount).not.toHaveBeenCalled();
   });
 
-  it('deve listar vehicles do banco quando cache miss', async () => {
-    mockRepo.find.mockResolvedValue([mockVehicle]);
-    const result = await service.findAll();
-    expect(result).toEqual([mockVehicle]);
+  it('deve listar vehicles paginados do banco quando cache miss', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[mockVehicle], 1]);
+    const result = await service.findAll(1, 10);
+    expect(result.data).toEqual([mockVehicle]);
+    expect(result.meta).toEqual({ total: 1, page: 1, limit: 10, totalPages: 1 });
     expect(mockCacheService.set).toHaveBeenCalledWith(
-      'vehicles:list',
-      [mockVehicle],
+      'vehicles:list:1:10',
+      result,
       300,
     );
+  });
+
+  it('deve respeitar page e limit na paginação', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[mockVehicle], 25]);
+    const result = await service.findAll(2, 5);
+    expect(result.meta.page).toBe(2);
+    expect(result.meta.limit).toBe(5);
+    expect(result.meta.total).toBe(25);
+    expect(result.meta.totalPages).toBe(5);
   });
 
   it('deve buscar vehicle por ID usando cache (hit)', async () => {
@@ -163,44 +159,36 @@ describe('VehiclesService', () => {
     mockRepo.findOne.mockResolvedValue(mockVehicle);
     const result = await service.findOne(1);
     expect(result).toEqual(mockVehicle);
-    expect(mockCacheService.set).toHaveBeenCalledWith(
-      'vehicles:item:1',
-      mockVehicle,
-      300,
-    );
+    expect(mockCacheService.set).toHaveBeenCalledWith('vehicles:item:1', mockVehicle, 300);
   });
 
-  it('deve invalidar cache ao criar vehicle', async () => {
+  it('deve invalidar cache de lista ao criar vehicle', async () => {
     mockModelsService.findOne.mockResolvedValue({ id: 1 });
     mockRepo.findOne.mockResolvedValue(null);
     mockRepo.create.mockReturnValue(mockVehicle);
     mockRepo.save.mockResolvedValue(mockVehicle);
     await service.create(createDto, 'user@test.com', 1);
-    expect(mockCacheService.del).toHaveBeenCalledWith('vehicles:list');
+    expect(mockCacheService.delByPattern).toHaveBeenCalledWith('vehicles:list:');
   });
 
-  it('deve invalidar cache ao atualizar vehicle', async () => {
+  it('deve invalidar cache de lista e item ao atualizar vehicle', async () => {
     mockRepo.findOne.mockResolvedValueOnce(mockVehicle).mockResolvedValue(null);
     mockModelsService.findOne.mockResolvedValue({ id: 1 });
     mockRepo.save.mockResolvedValue({ ...mockVehicle, year: 2023 });
     await service.update(1, { year: 2023 }, 1);
-    expect(mockCacheService.del).toHaveBeenCalledWith(
-      'vehicles:list',
-      'vehicles:item:1',
-    );
+    expect(mockCacheService.delByPattern).toHaveBeenCalledWith('vehicles:list:');
+    expect(mockCacheService.del).toHaveBeenCalledWith('vehicles:item:1');
     expect(mockMessagingService.publish).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'vehicle.updated', user_id: 1 }),
     );
   });
 
-  it('deve invalidar cache ao remover vehicle', async () => {
+  it('deve invalidar cache de lista e item ao remover vehicle', async () => {
     mockRepo.findOne.mockResolvedValue(mockVehicle);
     mockRepo.remove.mockResolvedValue(undefined);
     await service.remove(1, 1);
-    expect(mockCacheService.del).toHaveBeenCalledWith(
-      'vehicles:list',
-      'vehicles:item:1',
-    );
+    expect(mockCacheService.delByPattern).toHaveBeenCalledWith('vehicles:list:');
+    expect(mockCacheService.del).toHaveBeenCalledWith('vehicles:item:1');
     expect(mockMessagingService.publish).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'vehicle.deleted' }),
     );

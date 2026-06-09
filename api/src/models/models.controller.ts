@@ -3,10 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -17,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { CreateModelDto } from './dto/create-model.dto';
 import { UpdateModelDto } from './dto/update-model.dto';
 import { ModelsService } from './models.service';
@@ -29,46 +33,82 @@ export class ModelsController {
   constructor(private readonly modelsService: ModelsService) {}
 
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Criar modelo de veículo' })
-  @ApiResponse({ status: 201, description: 'Modelo criado' })
-  @ApiResponse({ status: 401, description: 'Não autorizado' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Modelo criado',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Brand não encontrada',
+  })
   create(@Body() dto: CreateModelDto, @CurrentUser() user: { email: string }) {
     return this.modelsService.create(dto, user.email);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Listar todos os modelos' })
-  @ApiResponse({ status: 200, description: 'Lista de modelos' })
-  findAll() {
-    return this.modelsService.findAll();
+  @ApiOperation({ summary: 'Listar modelos paginados' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Lista paginada de modelos',
+  })
+  findAll(@Query() pagination: PaginationDto) {
+    return this.modelsService.findAll(
+      pagination.page ?? 1,
+      pagination.limit ?? 10,
+    );
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Buscar modelo por ID' })
-  @ApiResponse({ status: 200, description: 'Modelo encontrado' })
-  @ApiResponse({ status: 404, description: 'Modelo não encontrado' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Modelo encontrado',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Modelo não encontrado',
+  })
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.modelsService.findOne(id);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Atualizar modelo' })
-  @ApiResponse({ status: 200, description: 'Modelo atualizado' })
-  @ApiResponse({ status: 404, description: 'Modelo não encontrado' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Modelo atualizado',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Modelo não encontrado',
+  })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateModelDto) {
     return this.modelsService.update(id, dto);
   }
 
   @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Remover modelo (falha se houver veículos vinculados)',
   })
-  @ApiResponse({ status: 200, description: 'Modelo removido' })
   @ApiResponse({
-    status: 400,
+    status: HttpStatus.NO_CONTENT,
+    description: 'Modelo removido',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
     description: 'Modelo possui veículos vinculados',
   })
-  @ApiResponse({ status: 404, description: 'Modelo não encontrado' })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Modelo não encontrado',
+  })
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.modelsService.remove(id);
   }

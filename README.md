@@ -16,7 +16,9 @@ API REST para gestão de frota de veículos construída com NestJS.
 | Autenticação | JWT + Passport + bcrypt |
 | Documentação | Swagger / OpenAPI 3 |
 | Containers | Docker + Docker Compose |
-| Testes | Jest (unitários) |
+| Testes back | Jest (unitários + controller HTTP) |
+| Frontend | Angular 21 + Angular Material |
+| Testes front | Vitest (26 testes) |
 
 ---
 
@@ -61,8 +63,9 @@ make down
 
 | Serviço | URL / Endereço |
 |---|---|
-| API REST | http://localhost:3000 |
-| Documentação Swagger | http://localhost:3000/docs |
+| **Frontend Angular** | http://localhost:4200 |
+| **API REST** | http://localhost:3000 |
+| **Documentação Swagger** | http://localhost:3000/docs |
 | RabbitMQ Admin | http://localhost:15672 (guest / guest) |
 | SQL Server | localhost:1433 |
 | Redis | localhost:6379 |
@@ -83,8 +86,10 @@ senha:  Aivacol@123
 
 ```bash
 make logs          # acompanhar logs da API em tempo real
-make test          # rodar testes unitários
-make test-cov      # rodar testes com cobertura
+make logs-front    # acompanhar logs do frontend
+make test          # rodar testes unitários do backend
+make test-cov      # rodar testes do backend com cobertura
+make test-front    # rodar testes unitários do frontend (Vitest)
 make migrate       # rodar migrations pendentes
 make seed          # recriar usuário padrão
 make seed-vehicles # popular veículos de exemplo
@@ -125,37 +130,49 @@ Authorization: Bearer <token>
 - [x] **OpenAPI / Swagger** — documentação interativa em `/docs` com autenticação Bearer JWT
 - [x] **Marcas de veículos** — CRUD completo de brands com associação a models e cascade `SET NULL`
 - [x] **Mensageria RabbitMQ** — publicação de eventos `vehicle.created`, `vehicle.updated`, `vehicle.deleted` na fila `fleet_events` com degradação graciosa
-- [ ] **Frontend Angular** — interface de login, listagem e CRUD de veículos
-- [ ] **Testes no frontend** — testes unitários dos componentes Angular
+- [x] **Frontend Angular** — interface de login, listagem e CRUD de veículos, modelos e marcas (pasta `front/`)
+- [x] **Testes no frontend** — 23 testes unitários com Vitest (serviços, componentes e guards)
 
 ---
 
 ## Screenshots
 
-### Documentação Swagger (`/docs`)
-
-<!-- cole aqui o print da documentação Swagger em pé -->
-
----
-
-### Testes de back-end (`make test-cov`)
-
-<!-- cole aqui o print da cobertura de testes rodando no terminal -->
-
----
-
 ### Frontend — tela de login
 
-<!-- cole aqui o print da tela de login do Angular -->
+![Tela de login](docs/login.png)
 
 ---
 
 ### Frontend — listagem de veículos
 
-<!-- cole aqui o print da listagem de veículos -->
+![Listagem de veículos](docs/listagem-veiculos.png)
 
 ---
 
-### Testes do frontend
+### Frontend — listagem de modelos
 
-<!-- cole aqui o print dos testes do Angular rodando -->
+![Listagem de modelos](docs/listagem-modelos.png)
+
+---
+
+### Frontend — listagem de marcas
+
+![Listagem de marcas](docs/listagem-marcas.png)
+
+---
+
+### Documentação Swagger (`/docs`)
+
+![Swagger UI](docs/openapi.png)
+
+---
+
+### Testes de back-end (`make test`)
+
+![Testes backend](docs/testes-back.png)
+
+---
+
+### Testes do frontend (`make test-front`)
+
+![Testes frontend](docs/testes-front.png)

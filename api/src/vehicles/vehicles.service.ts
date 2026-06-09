@@ -8,14 +8,20 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { CacheService } from '../cache/cache.service';
+import {
+  PaginatedResponse,
+  paginate,
+} from '../common/dto/paginated-response.dto';
 import { MessagingService } from '../messaging/messaging.service';
 import { ModelsService } from '../models/models.service';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { Vehicle } from './entities/vehicle.entity';
 
-const CACHE_LIST_KEY = 'vehicles:list';
+const LIST_PREFIX = 'vehicles:list:';
 const cacheItemKey = (id: number) => `vehicles:item:${id}`;
+const cacheListKey = (page: number, limit: number) =>
+  `${LIST_PREFIX}${page}:${limit}`;
 
 @Injectable()
 export class VehiclesService {
@@ -46,7 +52,7 @@ export class VehiclesService {
       created_by: createdBy,
     });
     const saved = await this.vehiclesRepository.save(vehicle);
-    await this.cacheService.del(CACHE_LIST_KEY);
+    await this.cacheService.delByPattern(LIST_PREFIX);
 
     await this.messagingService.publish({
       event: 'vehicle.created',
@@ -54,7 +60,6 @@ export class VehiclesService {
       user_id: userId,
       timestamp: new Date().toISOString(),
     });
-
     await this.auditService.log({
       action: 'vehicle.created',
       resource: 'vehicles',
@@ -65,16 +70,24 @@ export class VehiclesService {
     return saved;
   }
 
-  async findAll(): Promise<Vehicle[]> {
-    const cached = await this.cacheService.get<Vehicle[]>(CACHE_LIST_KEY);
+  async findAll(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Vehicle>> {
+    const key = cacheListKey(page, limit);
+    const cached = await this.cacheService.get<PaginatedResponse<Vehicle>>(key);
     if (cached) return cached;
 
-    const vehicles = await this.vehiclesRepository.find({
+    const [data, total] = await this.vehiclesRepository.findAndCount({
       relations: { model: true },
       order: { id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
-    await this.cacheService.set(CACHE_LIST_KEY, vehicles, this.ttl);
-    return vehicles;
+
+    const result = paginate(data, total, page, limit);
+    await this.cacheService.set(key, result, this.ttl);
+    return result;
   }
 
   async findOne(id: number): Promise<Vehicle> {
@@ -105,7 +118,8 @@ export class VehiclesService {
 
     Object.assign(vehicle, dto);
     const saved = await this.vehiclesRepository.save(vehicle);
-    await this.cacheService.del(CACHE_LIST_KEY, cacheItemKey(id));
+    await this.cacheService.delByPattern(LIST_PREFIX);
+    await this.cacheService.del(cacheItemKey(id));
 
     await this.messagingService.publish({
       event: 'vehicle.updated',
@@ -127,7 +141,8 @@ export class VehiclesService {
     const vehicle = await this.vehiclesRepository.findOne({ where: { id } });
     if (!vehicle) throw new NotFoundException(`Veículo #${id} não encontrado`);
     await this.vehiclesRepository.remove(vehicle);
-    await this.cacheService.del(CACHE_LIST_KEY, cacheItemKey(id));
+    await this.cacheService.delByPattern(LIST_PREFIX);
+    await this.cacheService.del(cacheItemKey(id));
 
     await this.messagingService.publish({
       event: 'vehicle.deleted',

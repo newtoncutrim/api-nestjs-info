@@ -1,0 +1,160 @@
+.login-wrapper {
+  display: flex;
+  height: 100vh;
+  background: linear-gradient(145deg, var(--color-navy) 0%, var(--color-primary-dark) 50%, var(--color-primary) 100%);
+}
+
+/* left brand panel */
+.login-panel-left {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 48px;
+  background: rgba(0,0,0,0.15);
+  border-right: 1px solid rgba(255,255,255,0.08);
+
+  @media (min-width: 900px) { display: flex; }
+}
+
+.panel-icon {
+  font-size: 72px !important;
+  width: 72px !important;
+  height: 72px !important;
+  color: rgba(255,255,255,0.85);
+}
+
+.panel-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.panel-sub {
+  font-size: 1rem;
+  color: rgba(255,255,255,0.6);
+  margin: 0;
+  text-align: center;
+}
+
+.panel-features {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+  max-width: 320px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.75);
+    font-size: 0.9rem;
+
+    mat-icon {
+      font-size: 18px !important;
+      width: 18px !important;
+      height: 18px !important;
+      color: var(--color-accent-light);
+    }
+  }
+}
+
+/* right form panel */
+.login-panel-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 480px;
+  padding: 48px 40px;
+
+  @media (max-width: 900px) {
+    flex: 1;
+    padding: 32px 24px;
+  }
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.30) !important;
+  border: none !important;
+  overflow: hidden;
+}
+
+.card-header-top {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  padding: 28px 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.card-brand-icon {
+  font-size: 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  color: rgba(255,255,255,0.9);
+  margin-bottom: 8px;
+}
+
+.card-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.card-subtitle {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.65);
+  margin: 0;
+}
+
+.card-body {
+  padding: 28px 28px 24px;
+  background: var(--color-surface);
+}
+
+.full-width {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.error-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFEBEE;
+  color: var(--color-error);
+  font-size: 0.85rem;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-error);
+  margin-bottom: 12px;
+
+  mat-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
+
+.submit-btn {
+  width: 100%;
+  margin-top: 8px;
+  height: 48px;
+  border-radius: var(--radius-sm) !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+}

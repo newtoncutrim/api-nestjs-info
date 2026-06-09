@@ -1,0 +1,25 @@
+<mat-toolbar class="navbar">
+  <div class="brand-area">
+    <mat-icon class="brand-icon">local_shipping</mat-icon>
+    <div>
+      <span class="brand-name">FleetView</span>
+      <span class="brand-sub">Gestão de Frota</span>
+    </div>
+  </div>
+
+  <span class="spacer"></span>
+
+  <a mat-button class="nav-link" routerLink="/vehicles" routerLinkActive="active-link">
+    <mat-icon>directions_car</mat-icon> Veículos
+  </a>
+  <a mat-button class="nav-link" routerLink="/models" routerLinkActive="active-link">
+    <mat-icon>category</mat-icon> Modelos
+  </a>
+  <a mat-button class="nav-link" routerLink="/brands" routerLinkActive="active-link">
+    <mat-icon>business</mat-icon> Marcas
+  </a>
+
+  <button mat-icon-button class="logout-btn" (click)="auth.logout()" title="Sair">
+    <mat-icon>logout</mat-icon>
+  </button>
+</mat-toolbar>
