@@ -1,0 +1,33 @@
+{
+  "brands": [
+    { "name": "Toyota" },
+    { "name": "Honda" },
+    { "name": "Volkswagen" },
+    { "name": "Chevrolet" },
+    { "name": "Ford" }
+  ],
+  "models": [
+    { "name": "Corolla",  "brand": "Toyota" },
+    { "name": "Hilux",    "brand": "Toyota" },
+    { "name": "Civic",    "brand": "Honda" },
+    { "name": "HR-V",     "brand": "Honda" },
+    { "name": "Gol",      "brand": "Volkswagen" },
+    { "name": "Polo",     "brand": "Volkswagen" },
+    { "name": "Onix",     "brand": "Chevrolet" },
+    { "name": "S10",      "brand": "Chevrolet" },
+    { "name": "Ka",       "brand": "Ford" },
+    { "name": "Ranger",   "brand": "Ford" }
+  ],
+  "vehicles": [
+    { "license_plate": "ABC-1234", "chassis": "9BWZZZ377VT004251", "renavam": "12345678901", "year": 2020, "model": "Corolla" },
+    { "license_plate": "DEF-5678", "chassis": "9BWZZZ378VT004252", "renavam": "12345678902", "year": 2021, "model": "Hilux" },
+    { "license_plate": "GHI-9012", "chassis": "9BWZZZ379VT004253", "renavam": "12345678903", "year": 2019, "model": "Civic" },
+    { "license_plate": "JKL-3456", "chassis": "9BWZZZ380VT004254", "renavam": "12345678904", "year": 2022, "model": "HR-V" },
+    { "license_plate": "MNO-7890", "chassis": "9BWZZZ381VT004255", "renavam": "12345678905", "year": 2018, "model": "Gol" },
+    { "license_plate": "PQR-1234", "chassis": "9BWZZZ382VT004256", "renavam": "12345678906", "year": 2023, "model": "Polo" },
+    { "license_plate": "STU-5678", "chassis": "9BWZZZ383VT004257", "renavam": "12345678907", "year": 2021, "model": "Onix" },
+    { "license_plate": "VWX-9012", "chassis": "9BWZZZ384VT004258", "renavam": "12345678908", "year": 2020, "model": "S10" },
+    { "license_plate": "YZA-3456", "chassis": "9BWZZZ385VT004259", "renavam": "12345678909", "year": 2019, "model": "Ka" },
+    { "license_plate": "BCD-7890", "chassis": "9BWZZZ386VT004260", "renavam": "12345678910", "year": 2022, "model": "Ranger" }
+  ]
+}

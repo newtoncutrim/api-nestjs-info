@@ -4,8 +4,13 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { CacheModule } from './cache/cache.module';
+import { Model } from './models/entities/model.entity';
+import { ModelsModule } from './models/models.module';
 import { User } from './users/entities/user.entity';
 import { UsersModule } from './users/users.module';
+import { Vehicle } from './vehicles/entities/vehicle.entity';
+import { VehiclesModule } from './vehicles/vehicles.module';
 
 @Module({
   imports: [
@@ -21,7 +26,7 @@ import { UsersModule } from './users/users.module';
         database: config.get<string>('DB_DATABASE', 'fleet_db'),
         synchronize: false,
         logging: false,
-        entities: [User],
+        entities: [User, Model, Vehicle],
         options: { encrypt: false, trustServerCertificate: true },
       }),
     }),
@@ -34,9 +39,12 @@ import { UsersModule } from './users/users.module';
         ),
       }),
     }),
+    CacheModule,
     AuditModule,
     AuthModule,
     UsersModule,
+    ModelsModule,
+    VehiclesModule,
   ],
 })
 export class AppModule {}

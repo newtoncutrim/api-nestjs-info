@@ -1,0 +1,72 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { AuditService } from '../audit/audit.service';
+import { CreateModelDto } from './dto/create-model.dto';
+import { UpdateModelDto } from './dto/update-model.dto';
+import { Model } from './entities/model.entity';
+
+@Injectable()
+export class ModelsService {
+  constructor(
+    @InjectRepository(Model)
+    private readonly modelsRepository: Repository<Model>,
+    private readonly auditService: AuditService,
+  ) {}
+
+  async create(dto: CreateModelDto, createdBy: string): Promise<Model> {
+    const model = this.modelsRepository.create({ ...dto, created_by: createdBy });
+    const saved = await this.modelsRepository.save(model);
+    await this.auditService.log({
+      action: 'model.created',
+      resource: 'models',
+      resource_id: saved.id,
+    });
+    return saved;
+  }
+
+  findAll(): Promise<Model[]> {
+    return this.modelsRepository.find({ order: { id: 'ASC' } });
+  }
+
+  async findOne(id: number): Promise<Model> {
+    const model = await this.modelsRepository.findOne({ where: { id } });
+    if (!model) throw new NotFoundException(`Model #${id} não encontrado`);
+    return model;
+  }
+
+  async update(id: number, dto: UpdateModelDto): Promise<Model> {
+    const model = await this.findOne(id);
+    Object.assign(model, dto);
+    const saved = await this.modelsRepository.save(model);
+    await this.auditService.log({
+      action: 'model.updated',
+      resource: 'models',
+      resource_id: id,
+    });
+    return saved;
+  }
+
+  async remove(id: number): Promise<void> {
+    const model = await this.modelsRepository.findOne({
+      where: { id },
+      relations: { vehicles: true },
+    });
+    if (!model) throw new NotFoundException(`Model #${id} não encontrado`);
+    if (model.vehicles && model.vehicles.length > 0) {
+      throw new BadRequestException(
+        'Não é possível remover um modelo com veículos vinculados',
+      );
+    }
+    await this.modelsRepository.remove(model);
+    await this.auditService.log({
+      action: 'model.deleted',
+      resource: 'models',
+      resource_id: id,
+    });
+  }
+}
