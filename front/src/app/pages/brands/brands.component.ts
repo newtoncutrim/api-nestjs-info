@@ -21,18 +21,16 @@ import { Brand, BrandsService } from '../../core/services/brands.service';
     <h2 mat-dialog-title>{{ data ? 'Editar Marca' : 'Nova Marca' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form">
-        <mat-form-field appearance="outline" style="width:100%;margin-top:8px">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:100%;margin-top:8px">
           <mat-label>Nome</mat-label>
           <input matInput formControlName="name" />
-          @if (form.get('name')?.hasError('required') && form.get('name')?.touched) {
-            <mat-error>Nome obrigatório</mat-error>
-          }
+          <mat-error>Nome obrigatório</mat-error>
         </mat-form-field>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button color="primary" [disabled]="form.invalid" (click)="confirm()">Salvar</button>
+      <button mat-flat-button color="primary" (click)="confirm()">Salvar</button>
     </mat-dialog-actions>
   `,
 })
@@ -41,7 +39,10 @@ export class BrandDialogComponent {
   private readonly ref = inject(MatDialogRef<BrandDialogComponent>);
   readonly data = inject<Brand | null>(MAT_DIALOG_DATA);
   form = this.fb.group({ name: [this.data?.name ?? '', Validators.required] });
-  confirm() { this.ref.close(this.form.value.name); }
+  confirm() {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.ref.close(this.form.value.name);
+  }
 }
 
 @Component({

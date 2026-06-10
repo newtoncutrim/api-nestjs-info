@@ -27,21 +27,17 @@
             <mat-label>E-mail</mat-label>
             <mat-icon matPrefix style="margin-right:8px;opacity:.6">email</mat-icon>
             <input matInput type="email" formControlName="email" placeholder="seu@email.com" />
-            @if (form.get('email')?.hasError('required') && form.get('email')?.touched) {
-              <mat-error>E-mail obrigatório</mat-error>
-            }
-            @if (form.get('email')?.hasError('email')) {
-              <mat-error>E-mail inválido</mat-error>
-            }
+            <mat-error>
+              @if (form.get('email')?.hasError('required')) { E-mail obrigatório }
+              @else { E-mail inválido }
+            </mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Senha</mat-label>
             <mat-icon matPrefix style="margin-right:8px;opacity:.6">lock</mat-icon>
             <input matInput type="password" formControlName="password" placeholder="••••••••" />
-            @if (form.get('password')?.hasError('required') && form.get('password')?.touched) {
-              <mat-error>Senha obrigatória</mat-error>
-            }
+            <mat-error>Senha obrigatória</mat-error>
           </mat-form-field>
 
           @if (error) {

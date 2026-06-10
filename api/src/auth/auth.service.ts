@@ -33,6 +33,7 @@ export class AuthService {
       resource: 'users',
       resource_id: user.id,
       user_id: user.id,
+      user_email: user.email,
     });
 
     return { access_token: token };

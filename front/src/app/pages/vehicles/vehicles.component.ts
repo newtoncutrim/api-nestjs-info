@@ -115,7 +115,7 @@ function renavamValidator(ctrl: AbstractControl): ValidationErrors | null {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button color="primary" [disabled]="form.invalid" (click)="confirm()">Salvar</button>
+      <button mat-flat-button color="primary" (click)="confirm()">Salvar</button>
     </mat-dialog-actions>
   `,
   styles: [`
@@ -178,6 +178,7 @@ export class VehicleDialogComponent implements OnInit {
   }
 
   confirm() {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const { mercosul, ...payload } = this.form.value;
     this.ref.close(payload);
   }

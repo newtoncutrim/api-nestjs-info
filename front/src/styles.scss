@@ -105,6 +105,15 @@ html, body {
 /* Form fields */
 .mat-mdc-form-field {
   font-family: 'Inter', sans-serif !important;
+
+  /* Error state — borda e label vermelhos */
+  --mdc-outlined-text-field-error-outline-color:       var(--color-error);
+  --mdc-outlined-text-field-error-hover-outline-color: var(--color-error);
+  --mdc-outlined-text-field-error-focus-outline-color: var(--color-error);
+  --mdc-outlined-text-field-error-label-text-color:    var(--color-error);
+  --mdc-outlined-text-field-error-caret-color:         var(--color-error);
+  /* Mensagem de erro vermelha */
+  --mat-form-field-error-text-color: var(--color-error);
 }
 
 /* Buttons */

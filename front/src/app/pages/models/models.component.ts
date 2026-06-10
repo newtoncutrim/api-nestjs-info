@@ -29,9 +29,7 @@ export interface ModelDialogData { model: VehicleModel | null; }
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Nome</mat-label>
           <input matInput formControlName="name" />
-          @if (form.get('name')?.hasError('required') && form.get('name')?.touched) {
-            <mat-error>Nome obrigatório</mat-error>
-          }
+          <mat-error>Nome obrigatório</mat-error>
         </mat-form-field>
 
         @if (loadingBrands) {
@@ -54,7 +52,7 @@ export interface ModelDialogData { model: VehicleModel | null; }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button color="primary" [disabled]="form.invalid" (click)="confirm()">Salvar</button>
+      <button mat-flat-button color="primary" (click)="confirm()">Salvar</button>
     </mat-dialog-actions>
   `,
 })
@@ -80,6 +78,7 @@ export class ModelDialogComponent implements OnInit {
   }
 
   confirm() {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.value;
     this.ref.close({ name: v.name, brand_id: v.brand_id ?? undefined });
   }
