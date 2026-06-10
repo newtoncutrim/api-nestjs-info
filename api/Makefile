@@ -16,15 +16,15 @@ setup:
 	fi
 	@echo ""
 	@echo "Subindo todos os servicos (api + front + dependencias)..."
-	@docker compose up -d --build
+	@docker compose -f ../docker-compose.yml up -d --build
 	@echo ""
 	@echo "Sincronizando dependencias no container da API..."
-	@docker compose exec -T app npm install --silent
+	@docker compose -f ../docker-compose.yml exec -T app npm install --silent
 	@echo ""
 	@echo "Aguardando SQL Server inicializar completamente..."
 	@sleep 20
 	@echo "Criando banco de dados fleet_db (se nao existir)..."
-	@docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd \
+	@docker compose -f ../docker-compose.yml exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd \
 		-S localhost -U sa -P "$(DB_PASSWORD)" -No \
 		-Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = 'fleet_db') CREATE DATABASE fleet_db" \
 		|| (sleep 10 && docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd \
@@ -32,10 +32,10 @@ setup:
 			-Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = 'fleet_db') CREATE DATABASE fleet_db")
 	@echo ""
 	@echo "Executando migrations..."
-	@docker compose exec -T app npm run migration:run
+	@docker compose -f ../docker-compose.yml exec -T app npm run migration:run
 	@echo ""
 	@echo "Executando seed do usuario padrao..."
-	@docker compose exec -T app npm run seed
+	@docker compose -f ../docker-compose.yml exec -T app npm run seed
 	@echo ""
 	@echo "========================================================"
 	@echo "  Projeto iniciado com sucesso!"
@@ -52,43 +52,43 @@ setup:
 	@echo "========================================================"
 
 up:
-	@docker compose up -d
+	@docker compose -f ../docker-compose.yml up -d
 
 down:
-	@docker compose down
+	@docker compose -f ../docker-compose.yml down
 
 logs:
-	@docker compose logs -f app
+	@docker compose -f ../docker-compose.yml logs -f app
 
 logs-front:
-	@docker compose logs -f front
+	@docker compose -f ../docker-compose.yml logs -f front
 
 restart:
-	@docker compose restart app
+	@docker compose -f ../docker-compose.yml restart app
 
 migrate:
-	@docker compose exec app npm run migration:run
+	@docker compose -f ../docker-compose.yml exec app npm run migration:run
 
 seed:
-	@docker compose exec app npm run seed
+	@docker compose -f ../docker-compose.yml exec app npm run seed
 
 seed-vehicles:
-	@docker compose exec app npm run seed:vehicles
+	@docker compose -f ../docker-compose.yml exec app npm run seed:vehicles
 
 test:
-	@docker compose exec -T app npm test
+	@docker compose -f ../docker-compose.yml exec -T app npm test
 
 test-cov:
-	@docker compose exec -T app npm run test:cov
+	@docker compose -f ../docker-compose.yml exec -T app npm run test:cov
 
 test-front:
-	@docker compose exec -T front npx ng test --watch=false
+	@docker compose -f ../docker-compose.yml exec -T front npx ng test --watch=false
 
 format:
-	@docker compose exec -T app npm run format
+	@docker compose -f ../docker-compose.yml exec -T app npm run format
 
 lint:
-	@docker compose exec -T app npm run lint
+	@docker compose -f ../docker-compose.yml exec -T app npm run lint
 
 clean:
-	@docker compose down -v --remove-orphans
+	@docker compose -f ../docker-compose.yml down -v --remove-orphans

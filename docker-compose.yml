@@ -1,15 +1,15 @@
 services:
   app:
     build:
-      context: .
+      context: ./api
       target: dev
     container_name: fleet-api
     ports:
       - '3000:3000'
     env_file:
-      - .env
+      - ./api/.env
     volumes:
-      - .:/app
+      - ./api:/app
       - /app/node_modules
     depends_on:
       sqlserver:
@@ -24,12 +24,12 @@ services:
 
   front:
     build:
-      context: ../front
+      context: ./front
     container_name: fleet-front
     ports:
       - '4200:4200'
     volumes:
-      - ../front:/app
+      - ./front:/app
       - /app/node_modules
     depends_on:
       - app
