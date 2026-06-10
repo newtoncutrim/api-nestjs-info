@@ -10,6 +10,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { Brand, BrandsService } from '../../core/services/brands.service';
 
@@ -21,10 +22,17 @@ import { Brand, BrandsService } from '../../core/services/brands.service';
     <h2 mat-dialog-title>{{ data ? 'Editar Marca' : 'Nova Marca' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:100%;margin-top:8px">
+        <mat-form-field appearance="outline" style="width:100%;margin-top:8px">
           <mat-label>Nome</mat-label>
-          <input matInput formControlName="name" />
-          <mat-error>Nome obrigatório</mat-error>
+          <input matInput formControlName="name" maxlength="100" />
+          <mat-hint align="end">{{ form.get('name')?.value?.length ?? 0 }}/100</mat-hint>
+          @if (form.get('name')?.hasError('required')) {
+            <mat-error>Nome obrigatório</mat-error>
+          } @else if (form.get('name')?.hasError('minlength')) {
+            <mat-error>Mínimo de 2 caracteres</mat-error>
+          } @else if (form.get('name')?.hasError('maxlength')) {
+            <mat-error>Máximo de 100 caracteres</mat-error>
+          }
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -38,7 +46,7 @@ export class BrandDialogComponent {
   private readonly fb  = inject(FormBuilder);
   private readonly ref = inject(MatDialogRef<BrandDialogComponent>);
   readonly data = inject<Brand | null>(MAT_DIALOG_DATA);
-  form = this.fb.group({ name: [this.data?.name ?? '', Validators.required] });
+  form = this.fb.group({ name: [this.data?.name ?? '', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]] });
   confirm() {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.ref.close(this.form.value.name);
@@ -48,7 +56,7 @@ export class BrandDialogComponent {
 @Component({
   selector: 'app-brands',
   standalone: true,
-  imports: [NavbarComponent, MatTableModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, MatPaginatorModule],
+  imports: [NavbarComponent, MatTableModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, MatPaginatorModule, MatTooltipModule],
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
 })

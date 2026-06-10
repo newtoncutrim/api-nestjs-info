@@ -38,6 +38,14 @@
 
 table { width: 100%; }
 
+.cell-truncate {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .center { display: flex; justify-content: center; padding: 56px; }
 
 .empty {

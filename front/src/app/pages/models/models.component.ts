@@ -11,6 +11,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { Brand, BrandsService } from '../../core/services/brands.service';
 import { VehicleModel, ModelsService } from '../../core/services/models.service';
@@ -26,10 +27,17 @@ export interface ModelDialogData { model: VehicleModel | null; }
     <h2 mat-dialog-title>{{ data.model ? 'Editar Modelo' : 'Novo Modelo' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" style="display:flex;flex-direction:column;gap:12px;padding-top:8px;min-width:320px">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline">
           <mat-label>Nome</mat-label>
-          <input matInput formControlName="name" />
-          <mat-error>Nome obrigatório</mat-error>
+          <input matInput formControlName="name" maxlength="100" />
+          <mat-hint align="end">{{ form.get('name')?.value?.length ?? 0 }}/100</mat-hint>
+          @if (form.get('name')?.hasError('required')) {
+            <mat-error>Nome obrigatório</mat-error>
+          } @else if (form.get('name')?.hasError('minlength')) {
+            <mat-error>Mínimo de 2 caracteres</mat-error>
+          } @else if (form.get('name')?.hasError('maxlength')) {
+            <mat-error>Máximo de 100 caracteres</mat-error>
+          }
         </mat-form-field>
 
         @if (loadingBrands) {
@@ -66,7 +74,7 @@ export class ModelDialogComponent implements OnInit {
   loadingBrands = true;
 
   form = this.fb.group({
-    name:     [this.data.model?.name     ?? '', Validators.required],
+    name:     [this.data.model?.name     ?? '', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     brand_id: [this.data.model?.brand_id ?? null],
   });
 
@@ -87,7 +95,7 @@ export class ModelDialogComponent implements OnInit {
 @Component({
   selector: 'app-models',
   standalone: true,
-  imports: [NavbarComponent, MatTableModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, MatPaginatorModule],
+  imports: [NavbarComponent, MatTableModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, MatPaginatorModule, MatTooltipModule],
   templateUrl: './models.component.html',
   styleUrl: './models.component.scss',
 })
