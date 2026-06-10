@@ -40,6 +40,9 @@ setup:
 	@echo "Executando seed do usuario padrao..."
 	@docker compose exec -T app npm run seed
 	@echo ""
+	@echo "Executando seed de marcas, modelos e veiculos..."
+	@docker compose exec -T app npm run seed:vehicles
+	@echo ""
 	@echo "========================================================"
 	@echo "  Projeto iniciado com sucesso!"
 	@echo "========================================================"
