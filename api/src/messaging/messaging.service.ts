@@ -48,9 +48,8 @@ export class MessagingService implements OnModuleInit, OnModuleDestroy {
       const message = Buffer.from(JSON.stringify(event));
       this.channel.sendToQueue(this.queue, message, { persistent: true });
     } catch (err) {
-      this.logger.error(
-        `Falha ao publicar evento ${event.event}: ${err.message}`,
-      );
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Falha ao publicar evento ${event.event}: ${message}`);
     }
   }
 
@@ -67,8 +66,9 @@ export class MessagingService implements OnModuleInit, OnModuleDestroy {
         this.connection = null;
       });
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
       this.logger.warn(
-        `RabbitMQ indisponível — mensageria desativada: ${err.message}`,
+        `RabbitMQ indisponível — mensageria desativada: ${message}`,
       );
       this.channel = null;
       this.connection = null;
@@ -79,8 +79,9 @@ export class MessagingService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.channel?.close();
       await this.connection?.close();
-    } catch {
-      // ignorado no shutdown
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Falha ao fechar conexão com RabbitMQ: ${message}`);
     }
   }
 }

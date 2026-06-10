@@ -21,6 +21,9 @@ setup:
 	@echo "Sincronizando dependencias no container da API..."
 	@docker compose exec -T app npm install --silent
 	@echo ""
+	@echo "Sincronizando dependencias no container do Frontend..."
+	@docker compose exec -T front npm install --silent
+	@echo ""
 	@echo "Aguardando SQL Server inicializar completamente..."
 	@sleep 20
 	@echo "Criando banco de dados fleet_db (se nao existir)..."

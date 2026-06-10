@@ -25,8 +25,9 @@ export class AuditService {
     try {
       await this.auditModel.create(payload);
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
       this.logger.error(
-        `Falha ao registrar auditoria [${payload.action}]: ${err.message}`,
+        `Falha ao registrar auditoria [${payload.action}]: ${message}`,
       );
     }
   }
