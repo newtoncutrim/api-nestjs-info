@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import Swal from 'sweetalert2';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -101,8 +102,18 @@ export class BrandsComponent implements OnInit {
       });
   }
 
-  delete(brand: Brand) {
-    if (!confirm(`Remover a marca "${brand.name}"?`)) return;
+  async delete(brand: Brand) {
+    const result = await Swal.fire({
+      title: 'Remover marca?',
+      text: `A marca "${brand.name}" será removida permanentemente.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#C62828',
+      cancelButtonColor: '#757575',
+      confirmButtonText: 'Sim, remover',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!result.isConfirmed) return;
     this.svc.remove(brand.id).subscribe({
       next:  () => { this.snack.open('Marca removida!', '', { duration: 2500 }); this.load(); },
       error: e  => this.snack.open(e.error?.message ?? 'Erro', '', { duration: 3000 }),

@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { vi } from 'vitest';
 import { of } from 'rxjs';
-import { AuditComponent } from './audit.component';
+import { AuditComponent, AuditDetailDialogComponent } from './audit.component';
 import { AuditService, AuditLog } from '../../core/services/audit.service';
 
 const makeLog = (overrides: Partial<AuditLog> = {}): AuditLog => ({
@@ -22,10 +23,13 @@ const makeLog = (overrides: Partial<AuditLog> = {}): AuditLog => ({
 const emptyPage  = { data: [], meta: { total: 0, page: 1, limit: 20, totalPages: 0 } };
 const singlePage = { data: [makeLog()], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } };
 
+// ── AuditComponent ────────────────────────────────────────────────────────────
+
 describe('AuditComponent', () => {
   let fixture: ComponentFixture<AuditComponent>;
   let component: AuditComponent;
-  const auditSpy = { getAll: vi.fn() };
+  const auditSpy  = { getAll: vi.fn() };
+  const dialogSpy = { open: vi.fn() };
 
   beforeEach(async () => {
     auditSpy.getAll.mockReturnValue(of(emptyPage));
@@ -34,7 +38,9 @@ describe('AuditComponent', () => {
       imports: [AuditComponent],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+
         { provide: AuditService, useValue: auditSpy },
+        { provide: MatDialog, useValue: dialogSpy },
       ],
     }).compileComponents();
 
@@ -72,11 +78,21 @@ describe('AuditComponent', () => {
     expect(auditSpy.getAll).toHaveBeenCalledWith(3, 50);
   });
 
-  it('columns contém os campos esperados', () => {
+  it('columns contém os campos esperados incluindo "details"', () => {
     expect(component.columns).toContain('created_at');
     expect(component.columns).toContain('action');
     expect(component.columns).toContain('resource');
     expect(component.columns).toContain('user_email');
+    expect(component.columns).toContain('details');
+  });
+
+  it('openDetail abre dialog com dados do log', () => {
+    const log = makeLog();
+    component.openDetail(log);
+    expect(dialogSpy.open).toHaveBeenCalledWith(
+      AuditDetailDialogComponent,
+      expect.objectContaining({ data: log, width: '560px' }),
+    );
   });
 
   // ── helpers de apresentação ────────────────────────────────────
@@ -118,4 +134,120 @@ describe('AuditComponent', () => {
     it('retorna o próprio valor para recurso desconhecido', () =>
       expect(component.resourceLabel('unknown')).toBe('unknown'));
   });
+});
+
+// ── AuditDetailDialogComponent ────────────────────────────────────────────────
+
+describe('AuditDetailDialogComponent — criação (só after)', () => {
+  let comp: AuditDetailDialogComponent;
+
+  beforeEach(async () => {
+    const log = makeLog({ metadata: { after: { id: 1, name: 'Toyota', created_by: 'u@t.com' } } });
+    await TestBed.configureTestingModule({
+      imports: [AuditDetailDialogComponent],
+      providers: [
+
+        { provide: MAT_DIALOG_DATA, useValue: log },
+        { provide: MatDialogRef, useValue: {} },
+      ],
+    }).compileComponents();
+    comp = TestBed.createComponent(AuditDetailDialogComponent).componentInstance;
+  });
+
+  it('isCreateOnly é true', () => expect(comp.isCreateOnly).toBe(true));
+  it('isDeleteOnly é false', () => expect(comp.isDeleteOnly).toBe(false));
+  it('hasData é true', () => expect(comp.hasData).toBe(true));
+  it('rows contém os campos do snapshot', () => {
+    const fields = comp.rows.map(r => r.field);
+    expect(fields).toContain('id');
+    expect(fields).toContain('name');
+  });
+  it('nenhuma linha marcada como changed em criação', () => {
+    expect(comp.rows.every(r => !r.changed)).toBe(true);
+  });
+});
+
+describe('AuditDetailDialogComponent — remoção (só before)', () => {
+  let comp: AuditDetailDialogComponent;
+
+  beforeEach(async () => {
+    const log = makeLog({
+      action: 'vehicle.deleted',
+      metadata: { before: { id: 1, license_plate: 'ABC-1234', year: 2022 } },
+    });
+    await TestBed.configureTestingModule({
+      imports: [AuditDetailDialogComponent],
+      providers: [
+
+        { provide: MAT_DIALOG_DATA, useValue: log },
+        { provide: MatDialogRef, useValue: {} },
+      ],
+    }).compileComponents();
+    comp = TestBed.createComponent(AuditDetailDialogComponent).componentInstance;
+  });
+
+  it('isDeleteOnly é true', () => expect(comp.isDeleteOnly).toBe(true));
+  it('isCreateOnly é false', () => expect(comp.isCreateOnly).toBe(false));
+  it('hasData é true', () => expect(comp.hasData).toBe(true));
+  it('rows contém campos do before', () => {
+    expect(comp.rows.some(r => r.field === 'license_plate')).toBe(true);
+  });
+});
+
+describe('AuditDetailDialogComponent — atualização (before + after)', () => {
+  let comp: AuditDetailDialogComponent;
+
+  beforeEach(async () => {
+    const log = makeLog({
+      action: 'vehicle.updated',
+      metadata: {
+        before: { id: 1, year: 2022, license_plate: 'ABC-1234' },
+        after:  { id: 1, year: 2024, license_plate: 'ABC-1234' },
+      },
+    });
+    await TestBed.configureTestingModule({
+      imports: [AuditDetailDialogComponent],
+      providers: [
+
+        { provide: MAT_DIALOG_DATA, useValue: log },
+        { provide: MatDialogRef, useValue: {} },
+      ],
+    }).compileComponents();
+    comp = TestBed.createComponent(AuditDetailDialogComponent).componentInstance;
+  });
+
+  it('isCreateOnly e isDeleteOnly são false', () => {
+    expect(comp.isCreateOnly).toBe(false);
+    expect(comp.isDeleteOnly).toBe(false);
+  });
+  it('campo alterado (year) é marcado como changed', () => {
+    const yearRow = comp.rows.find(r => r.field === 'year');
+    expect(yearRow?.changed).toBe(true);
+    expect(yearRow?.before).toBe('2022');
+    expect(yearRow?.after).toBe('2024');
+  });
+  it('campo inalterado (license_plate) não é changed', () => {
+    const plateRow = comp.rows.find(r => r.field === 'license_plate');
+    expect(plateRow?.changed).toBe(false);
+  });
+});
+
+describe('AuditDetailDialogComponent — sem metadados', () => {
+  let comp: AuditDetailDialogComponent;
+
+  beforeEach(async () => {
+    const log = makeLog({ metadata: {} });
+    await TestBed.configureTestingModule({
+      imports: [AuditDetailDialogComponent],
+      providers: [
+
+        { provide: MAT_DIALOG_DATA, useValue: log },
+        { provide: MatDialogRef, useValue: {} },
+      ],
+    }).compileComponents();
+    comp = TestBed.createComponent(AuditDetailDialogComponent).componentInstance;
+  });
+
+  it('hasData é false para log sem before/after', () => expect(comp.hasData).toBe(false));
+  it('rows está vazio', () => expect(comp.rows).toHaveLength(0));
 });

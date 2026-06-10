@@ -98,4 +98,50 @@ describe('BrandsService', () => {
       expect.objectContaining({ action: 'brand.deleted' }),
     );
   });
+
+  // ── metadados de auditoria ──────────────────────────────────────────────────
+
+  it('deve incluir snapshot "after" nos metadados ao criar', async () => {
+    const fresh = { ...mockBrand, name: 'Toyota' };
+    mockRepo.findOne.mockResolvedValue(null);
+    mockRepo.create.mockReturnValue(fresh);
+    mockRepo.save.mockResolvedValue(fresh);
+    await service.create({ name: 'Toyota' }, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'brand.created',
+        metadata: { after: expect.objectContaining({ id: 1, name: 'Toyota' }) },
+      }),
+    );
+  });
+
+  it('deve incluir snapshots "before" e "after" nos metadados ao atualizar', async () => {
+    const brandBefore = { ...mockBrand, name: 'Toyota' };
+    const brandAfter  = { ...mockBrand, name: 'Honda' };
+    mockRepo.findOne.mockResolvedValueOnce(brandBefore).mockResolvedValueOnce(null);
+    mockRepo.save.mockResolvedValue(brandAfter);
+    await service.update(1, { name: 'Honda' }, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'brand.updated',
+        metadata: {
+          before: expect.objectContaining({ name: 'Toyota' }),
+          after:  expect.objectContaining({ name: 'Honda' }),
+        },
+      }),
+    );
+  });
+
+  it('deve incluir snapshot "before" nos metadados ao remover', async () => {
+    const fresh = { ...mockBrand, name: 'Toyota' };
+    mockRepo.findOne.mockResolvedValue(fresh);
+    mockRepo.remove.mockResolvedValue(undefined);
+    await service.remove(1, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'brand.deleted',
+        metadata: { before: expect.objectContaining({ id: 1, name: 'Toyota' }) },
+      }),
+    );
+  });
 });

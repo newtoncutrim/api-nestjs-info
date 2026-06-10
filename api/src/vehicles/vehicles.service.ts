@@ -66,6 +66,7 @@ export class VehiclesService {
       resource_id: saved.id,
       user_id: userId,
       user_email: createdBy,
+      metadata: { after: { ...saved } },
     });
 
     return saved;
@@ -118,6 +119,7 @@ export class VehiclesService {
     if (dto.model_id) await this.modelsService.findOne(dto.model_id);
     await this.assertNoDuplicates(dto, id);
 
+    const before = { ...vehicle };
     Object.assign(vehicle, dto);
     const saved = await this.vehiclesRepository.save(vehicle);
     await this.cacheService.delByPattern(LIST_PREFIX);
@@ -135,6 +137,7 @@ export class VehiclesService {
       resource_id: id,
       user_id: userId,
       user_email: userEmail,
+      metadata: { before, after: { ...saved } },
     });
 
     return saved;
@@ -143,6 +146,7 @@ export class VehiclesService {
   async remove(id: number, userId: number, userEmail?: string): Promise<void> {
     const vehicle = await this.vehiclesRepository.findOne({ where: { id } });
     if (!vehicle) throw new NotFoundException(`Veículo #${id} não encontrado`);
+    const before = { ...vehicle };
     await this.vehiclesRepository.remove(vehicle);
     await this.cacheService.delByPattern(LIST_PREFIX);
     await this.cacheService.del(cacheItemKey(id));
@@ -159,6 +163,7 @@ export class VehiclesService {
       resource_id: id,
       user_id: userId,
       user_email: userEmail,
+      metadata: { before },
     });
   }
 

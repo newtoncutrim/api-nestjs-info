@@ -36,6 +36,7 @@ export class ModelsService {
       resource: 'models',
       resource_id: saved.id,
       user_email: createdBy,
+      metadata: { after: { ...saved } },
     });
     return saved;
   }
@@ -65,6 +66,7 @@ export class ModelsService {
   async update(id: number, dto: UpdateModelDto, userEmail?: string): Promise<Model> {
     const model = await this.findOne(id);
     if (dto.brand_id) await this.brandsService.findOne(dto.brand_id);
+    const before = { ...model };
     Object.assign(model, dto);
     const saved = await this.modelsRepository.save(model);
     await this.auditService.log({
@@ -72,6 +74,7 @@ export class ModelsService {
       resource: 'models',
       resource_id: id,
       user_email: userEmail,
+      metadata: { before, after: { ...saved } },
     });
     return saved;
   }
@@ -87,12 +90,14 @@ export class ModelsService {
         'Não é possível remover um modelo com veículos vinculados',
       );
     }
+    const { vehicles: _v, ...before } = model;
     await this.modelsRepository.remove(model);
     await this.auditService.log({
       action: 'model.deleted',
       resource: 'models',
       resource_id: id,
       user_email: userEmail,
+      metadata: { before },
     });
   }
 }

@@ -206,4 +206,50 @@ describe('VehiclesService', () => {
     mockRepo.findOne.mockResolvedValue(null);
     await expect(service.remove(999, 1)).rejects.toThrow(NotFoundException);
   });
+
+  // ── metadados de auditoria ──────────────────────────────────────────────────
+
+  it('deve incluir snapshot "after" nos metadados ao criar', async () => {
+    mockModelsService.findOne.mockResolvedValue({ id: 1 });
+    mockRepo.findOne.mockResolvedValue(null);
+    mockRepo.create.mockReturnValue(mockVehicle);
+    mockRepo.save.mockResolvedValue(mockVehicle);
+    await service.create(createDto, 'user@test.com', 1);
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'vehicle.created',
+        metadata: { after: expect.objectContaining({ id: 1, license_plate: 'ABC-1234' }) },
+      }),
+    );
+  });
+
+  it('deve incluir snapshots "before" e "after" nos metadados ao atualizar', async () => {
+    const vehicle = { ...mockVehicle, year: 2022 };
+    mockRepo.findOne.mockResolvedValueOnce(vehicle).mockResolvedValue(null);
+    mockModelsService.findOne.mockResolvedValue({ id: 1 });
+    const updated = { ...vehicle, year: 2024 };
+    mockRepo.save.mockResolvedValue(updated);
+    await service.update(1, { year: 2024 }, 1, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'vehicle.updated',
+        metadata: {
+          before: expect.objectContaining({ year: 2022 }),
+          after:  expect.objectContaining({ year: 2024 }),
+        },
+      }),
+    );
+  });
+
+  it('deve incluir snapshot "before" nos metadados ao remover', async () => {
+    mockRepo.findOne.mockResolvedValue(mockVehicle);
+    mockRepo.remove.mockResolvedValue(undefined);
+    await service.remove(1, 1, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'vehicle.deleted',
+        metadata: { before: expect.objectContaining({ id: 1, license_plate: 'ABC-1234' }) },
+      }),
+    );
+  });
 });

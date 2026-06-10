@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import Swal from 'sweetalert2';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -240,8 +241,18 @@ export class VehiclesComponent implements OnInit {
       });
   }
 
-  delete(v: Vehicle) {
-    if (!confirm(`Remover o veículo ${v.license_plate}?`)) return;
+  async delete(v: Vehicle) {
+    const result = await Swal.fire({
+      title: 'Remover veículo?',
+      text: `A placa ${v.license_plate} será removida permanentemente.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#C62828',
+      cancelButtonColor: '#757575',
+      confirmButtonText: 'Sim, remover',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!result.isConfirmed) return;
     this.svc.remove(v.id).subscribe({
       next:  () => { this.snack.open('Veículo removido!', '', { duration: 2500 }); this.load(); },
       error: e  => this.snack.open(e.error?.message ?? 'Erro', '', { duration: 3000 }),

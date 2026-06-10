@@ -34,6 +34,7 @@ export class BrandsService {
       resource: 'brands',
       resource_id: saved.id,
       user_email: createdBy,
+      metadata: { after: { ...saved } },
     });
     return saved;
   }
@@ -61,6 +62,7 @@ export class BrandsService {
     if (dto.name && dto.name !== brand.name) {
       await this.assertUniqueName(dto.name);
     }
+    const before = { ...brand };
     Object.assign(brand, dto);
     const saved = await this.brandsRepository.save(brand);
     await this.auditService.log({
@@ -68,18 +70,21 @@ export class BrandsService {
       resource: 'brands',
       resource_id: id,
       user_email: userEmail,
+      metadata: { before, after: { ...saved } },
     });
     return saved;
   }
 
   async remove(id: number, userEmail?: string): Promise<void> {
     const brand = await this.findOne(id);
+    const before = { ...brand };
     await this.brandsRepository.remove(brand);
     await this.auditService.log({
       action: 'brand.deleted',
       resource: 'brands',
       resource_id: id,
       user_email: userEmail,
+      metadata: { before },
     });
   }
 

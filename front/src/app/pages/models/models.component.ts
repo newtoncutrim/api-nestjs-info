@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import Swal from 'sweetalert2';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -142,8 +143,18 @@ export class ModelsComponent implements OnInit {
       });
   }
 
-  delete(model: VehicleModel) {
-    if (!confirm(`Remover o modelo "${model.name}"?`)) return;
+  async delete(model: VehicleModel) {
+    const result = await Swal.fire({
+      title: 'Remover modelo?',
+      text: `O modelo "${model.name}" será removido permanentemente.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#C62828',
+      cancelButtonColor: '#757575',
+      confirmButtonText: 'Sim, remover',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!result.isConfirmed) return;
     this.svc.remove(model.id).subscribe({
       next:  () => { this.snack.open('Modelo removido!', '', { duration: 2500 }); this.load(); },
       error: e  => this.snack.open(e.error?.message ?? 'Erro', '', { duration: 3000 }),

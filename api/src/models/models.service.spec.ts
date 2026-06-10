@@ -117,4 +117,53 @@ describe('ModelsService', () => {
     mockRepo.findOne.mockResolvedValue({ ...mockModel, vehicles: [{ id: 1 }] });
     await expect(service.remove(1)).rejects.toThrow(BadRequestException);
   });
+
+  it('deve registrar auditoria ao remover model', async () => {
+    mockRepo.findOne.mockResolvedValue({ ...mockModel, vehicles: [] });
+    mockRepo.remove.mockResolvedValue(undefined);
+    await service.remove(1);
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'model.deleted', resource: 'models', resource_id: 1 }),
+    );
+  });
+
+  // ── metadados de auditoria ──────────────────────────────────────────────────
+
+  it('deve incluir snapshot "after" nos metadados ao criar', async () => {
+    mockRepo.create.mockReturnValue(mockModel);
+    mockRepo.save.mockResolvedValue(mockModel);
+    await service.create({ name: 'Civic' }, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'model.created',
+        metadata: { after: expect.objectContaining({ id: 1, name: 'Civic' }) },
+      }),
+    );
+  });
+
+  it('deve incluir snapshots "before" e "after" nos metadados ao atualizar', async () => {
+    const updated = { ...mockModel, name: 'Corolla' };
+    mockRepo.findOne.mockResolvedValue({ ...mockModel });
+    mockRepo.save.mockResolvedValue(updated);
+    await service.update(1, { name: 'Corolla' }, 'user@test.com');
+    expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'model.updated',
+        metadata: {
+          before: expect.objectContaining({ name: 'Civic' }),
+          after:  expect.objectContaining({ name: 'Corolla' }),
+        },
+      }),
+    );
+  });
+
+  it('deve incluir snapshot "before" sem o array de vehicles ao remover', async () => {
+    mockRepo.findOne.mockResolvedValue({ ...mockModel, vehicles: [] });
+    mockRepo.remove.mockResolvedValue(undefined);
+    await service.remove(1, 'user@test.com');
+    const call = mockAuditService.log.mock.calls[0][0] as { metadata: { before: Record<string, unknown> } };
+    expect(call.metadata.before).toBeDefined();
+    expect(call.metadata.before).not.toHaveProperty('vehicles');
+    expect(call.metadata.before).toMatchObject({ id: 1, name: 'Civic' });
+  });
 });
